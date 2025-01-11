@@ -62,7 +62,7 @@ public class SplitManagerClient {
 
         if(Mouse.getEventButtonState()){
             //Press
-            if(accessor.getDragSplitting() || !ContainerUtils.getHeldStack(container).isEmpty()) return;
+            if(accessor.getDragSplitting() || !ContainerUtils.getHeldStack(container,mc.player).isEmpty()) return;
             Slot slot = container.getSlotUnderMouse();
             if(slot==null || !slot.canTakeStack(mc.player)) return;
             ItemStack stack = slot.getStack();
