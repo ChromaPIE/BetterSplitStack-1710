@@ -70,6 +70,9 @@ public class GuiSplitStack extends Gui {
         GlStateManager.popMatrix();
     }
 
+    /**
+     * @return Count to split from the original stack
+     */
     public int getCount() {
         return count;
     }
