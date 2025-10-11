@@ -15,4 +15,12 @@ public class CreativeHooks {
             event.setCanceled(true);
         }
     }
+    @SubscribeEvent
+    public static void handleCreativeSlotNumber(ClientSplitSlotEvent.Split event){
+        if(!(event.container instanceof GuiContainerCreative)) return;
+        if(event.slot instanceof GuiContainerCreative.CreativeSlot){
+            event.slotID=((GuiContainerCreative.CreativeSlot) event.slot).slot.slotNumber;
+        }
+        event.syncToServer=false;
+    }
 }

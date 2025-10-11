@@ -20,7 +20,7 @@ import org.apache.logging.log4j.Logger;
 
 import java.util.Map;
 
-@Mod(modid = Tags.MOD_ID, name = Tags.MOD_NAME, version = Tags.VERSION)
+@Mod(modid = Tags.MOD_ID, name = Tags.MOD_NAME, version = Tags.VERSION,acceptableRemoteVersions = Tags.ACCEPTABLE_VERSIONS)
 public class BetterSplitStackMod
 {
     public static final String MODID = Tags.MOD_ID;

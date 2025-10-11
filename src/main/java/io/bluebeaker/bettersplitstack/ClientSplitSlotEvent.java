@@ -24,8 +24,8 @@ public abstract class ClientSplitSlotEvent extends Event {
      * Fired when right-clicking on a splittable stack, before opening the split GUI
      * Cancel to skip this mod's advanced split action and do the normal click action
      */
-    public static class Pre extends ClientSplitSlotEvent{
-        public Pre(GuiContainer container, Slot slot) {
+    public static class OpenGui extends ClientSplitSlotEvent{
+        public OpenGui(GuiContainer container, Slot slot) {
             super(container, slot);
         }
     }
@@ -34,14 +34,17 @@ public abstract class ClientSplitSlotEvent extends Event {
      * Fired when releasing mouse in the split GUI, before the actual split action
      * Cancel to cancel the split
      */
-    public static class Post extends ClientSplitSlotEvent{
+    public static class Split extends ClientSplitSlotEvent{
         public final GuiSplitStack guiSplitStack;
-        public Post(GuiContainer container, Slot slot, GuiSplitStack guiSplitStack) {
+        public int slotID;
+        public boolean syncToServer = true;
+        public Split(GuiContainer container, Slot slot, GuiSplitStack guiSplitStack, int slotID) {
             super(container, slot);
             this.guiSplitStack = guiSplitStack;
             // Cancel when split trying to split 0 item
             if(guiSplitStack.getCount()==0)
                 this.setCanceled(true);
+            this.slotID = slotID;
         }
     }
 

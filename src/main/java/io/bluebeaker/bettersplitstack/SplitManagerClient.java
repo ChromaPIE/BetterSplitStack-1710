@@ -6,7 +6,6 @@ import io.bluebeaker.bettersplitstack.utils.ContainerUtils;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiScreen;
 import net.minecraft.client.gui.inventory.GuiContainer;
-import net.minecraft.client.gui.inventory.GuiContainerCreative;
 import net.minecraft.inventory.ClickType;
 import net.minecraft.inventory.Slot;
 import net.minecraft.item.ItemStack;
@@ -69,7 +68,7 @@ public class SplitManagerClient {
             ItemStack stack = slot.getStack();
             if(stack.getCount()<=1) return;
             // Check whether to cancel
-            ClientSplitSlotEvent.Pre splitSlotEvent = new ClientSplitSlotEvent.Pre(container, slot);
+            ClientSplitSlotEvent.OpenGui splitSlotEvent = new ClientSplitSlotEvent.OpenGui(container, slot);
             MinecraftForge.EVENT_BUS.post(splitSlotEvent);
             if(splitSlotEvent.isCanceled()) return;
 
@@ -79,31 +78,36 @@ public class SplitManagerClient {
         }else {
             //Release
             if(guiSplitStack!=null){
-                // Check whether to cancel
-                ClientSplitSlotEvent.Post splitSlotEvent = new ClientSplitSlotEvent.Post(container, guiSplitStack.getSlot(), guiSplitStack);
-                MinecraftForge.EVENT_BUS.post(splitSlotEvent);
-                if(splitSlotEvent.isCanceled()){
-                    guiSplitStack=null;
-                    return;
-                }
-
-                if(container instanceof GuiContainerCreative){
-                    splitCreative((GuiContainerCreative) container,guiSplitStack);
-                }
-                else{
-                    splitCommon(container,guiSplitStack);
-                }
+                splitCommon(container,guiSplitStack);
             }
             guiSplitStack=null;
         }
     }
 
     private static void splitCommon(GuiContainer container,GuiSplitStack guiSplitStack){
+
         int newCount = guiSplitStack.getCount();
         int totalCount = guiSplitStack.getTotalCount();
         Slot slot = guiSplitStack.getSlot();
         int slotID = slot.slotNumber;
         int windowId = container.inventorySlots.windowId;
+
+        // Check whether to cancel, and update slotID from the event
+        ClientSplitSlotEvent.Split splitSlotEvent = new ClientSplitSlotEvent.Split(container, guiSplitStack.getSlot(), guiSplitStack, slotID);
+        MinecraftForge.EVENT_BUS.post(splitSlotEvent);
+        if(splitSlotEvent.isCanceled()){
+            return;
+        }
+        // Get slotID from the event if overridden
+        slotID = splitSlotEvent.slotID;
+
+        // Skip syncing to server when in Creative GUI
+        if(!splitSlotEvent.syncToServer){
+            ActionSplitStack action = new ActionSplitStack(container.inventorySlots, mc.player, slotID,newCount);
+            boolean applied = action.apply();
+            return;
+        }
+
         // Use vanilla behaviours when splitting 100% or 50%
         if(newCount == totalCount){
             mc.playerController.windowClick(windowId, slotID,0,ClickType.PICKUP,mc.player);
@@ -119,18 +123,5 @@ public class SplitManagerClient {
         if(applied){
             SplitHandler.handleSplitClient(windowId,slotID,newCount);
         }
-    }
-
-    private static void splitCreative(GuiContainerCreative container, GuiSplitStack guiSplitStack){
-        Slot slot = guiSplitStack.getSlot();
-        int slotID = slot.slotNumber;
-        int newCount = guiSplitStack.getCount();
-
-        if(slot instanceof GuiContainerCreative.CreativeSlot){
-            slotID = ((GuiContainerCreative.CreativeSlot)slot).slot.slotNumber;
-        }
-
-        ActionSplitStack action = new ActionSplitStack(container.inventorySlots, mc.player, slotID,newCount);
-        boolean applied = action.apply();
     }
 }
