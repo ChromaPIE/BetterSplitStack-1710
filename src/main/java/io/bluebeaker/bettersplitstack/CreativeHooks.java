@@ -6,11 +6,11 @@ import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
 
-@Mod.EventBusSubscriber
+@Mod.EventBusSubscriber(Side.CLIENT)
 @SideOnly(Side.CLIENT)
 public class CreativeHooks {
     @SubscribeEvent
-    public static void ignoreCreativeSlots(ClientSplitSlotEvent event){
+    public static void ignoreCreativeSlots(ClientSplitSlotEvent.OpenGui event){
         if(event.container instanceof GuiContainerCreative && event.slot.getClass()==GuiContainerCreative.LockedSlot.class){
             event.setCanceled(true);
         }
