@@ -20,7 +20,7 @@ public class GuiSplitStack extends Gui {
 
     private final GuiContainer container;
     private final Slot slot;
-    protected final int scale;
+    protected final float scale;
     protected final int left;
     protected final int width;
 
@@ -37,10 +37,11 @@ public class GuiSplitStack extends Gui {
         this.totalCount =slot.getStack().getCount();
         this.count=(int)Math.ceil((float) getTotalCount() /2);
 
-        this.scale=Math.max((int)Math.ceil((float)BetterSplitStackConfig.client.minSize/ getTotalCount()),BetterSplitStackConfig.client.scale);
+        this.scale=Math.min((float) BetterSplitStackConfig.client.maxSize/getTotalCount(),
+                Math.max((int)Math.ceil((float)BetterSplitStackConfig.client.minSize/ getTotalCount()),BetterSplitStackConfig.client.scale));
 
-        this.left=x-(this.scale* this.getTotalCount())/2;
-        this.width=getTotalCount() *scale;
+        this.left= (int) (x-(this.scale* this.getTotalCount())/2);
+        this.width= (int) (getTotalCount() *scale);
 
         this.startTime=System.currentTimeMillis();
     }
@@ -62,7 +63,7 @@ public class GuiSplitStack extends Gui {
         drawRect(left-1,y-10,left+width+1,y, ConfigCache.colors.borderColor);
 
         drawRect(left,y-10,left+width,y, ConfigCache.colors.bgColor);
-        drawRect(left,y-10,left+count*scale,y, ConfigCache.colors.fgColor);
+        drawRect(left,y-10, (int) (left+count*scale),y, ConfigCache.colors.fgColor);
 
         drawCenteredString(fr,this.count+"/"+ this.getTotalCount(),x,y-9,0xFFFFFFFF);
         GlStateManager.enableDepth();

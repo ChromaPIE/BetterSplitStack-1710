@@ -25,6 +25,10 @@ public class BetterSplitStackConfig {
         @LangKey("config.bettersplitstack.client.minSize.name")
         @Config.RangeInt(min = 1)
         public int minSize = 24;
+        @Comment("Maximum length of the slider. Useful when having a mod increasing stack size limits")
+        @LangKey("config.bettersplitstack.client.maxSize.name")
+        @Config.RangeInt(min = 1)
+        public int maxSize = 256;
         @Comment("The delay before activating the slider, in milliseconds.")
         @LangKey("config.bettersplitstack.client.delay.name")
         @Config.RangeInt(min = 1)
