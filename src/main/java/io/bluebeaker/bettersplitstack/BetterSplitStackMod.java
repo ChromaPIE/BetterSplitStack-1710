@@ -15,12 +15,15 @@ import net.minecraftforge.fml.common.event.FMLPreInitializationEvent;
 import net.minecraftforge.fml.common.event.FMLServerStartingEvent;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import net.minecraftforge.fml.common.network.NetworkCheckHandler;
+import net.minecraftforge.fml.common.versioning.DefaultArtifactVersion;
+import net.minecraftforge.fml.common.versioning.InvalidVersionSpecificationException;
+import net.minecraftforge.fml.common.versioning.VersionRange;
 import net.minecraftforge.fml.relauncher.Side;
 import org.apache.logging.log4j.Logger;
 
 import java.util.Map;
 
-@Mod(modid = Tags.MOD_ID, name = Tags.MOD_NAME, version = Tags.VERSION,acceptableRemoteVersions = Tags.ACCEPTABLE_VERSIONS)
+@Mod(modid = Tags.MOD_ID, name = Tags.MOD_NAME, version = Tags.VERSION,acceptableRemoteVersions = "*")
 public class BetterSplitStackMod
 {
     public static final String MODID = Tags.MOD_ID;
@@ -66,6 +69,18 @@ public class BetterSplitStackMod
         if (side == Side.SERVER) {
             boolean onServer = modList.containsKey(MODID);
             AvailabilityChecker.onConnected(onServer);
+        }
+        if (side == Side.CLIENT){
+            try {
+                // Allow clients without this mod to join
+                if(!modList.containsKey(MODID)) return true;
+                // If client have this mod, ensure the version is compatible
+                String version = modList.get(MODID);
+                VersionRange range = VersionRange.createFromVersionSpec(Tags.ACCEPTABLE_VERSIONS);
+                return range.containsVersion(new DefaultArtifactVersion(version));
+            } catch (InvalidVersionSpecificationException e) {
+                logger.error("Error parsing version string: ",e);
+            }
         }
         return true;
     }
