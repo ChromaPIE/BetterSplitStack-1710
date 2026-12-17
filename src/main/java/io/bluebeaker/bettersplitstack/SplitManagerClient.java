@@ -40,12 +40,8 @@ public final class SplitManagerClient {
 
     @SubscribeEvent(priority = EventPriority.LOWEST)
     public void drawGUI(GuiScreenEvent.DrawScreenEvent.Post event) {
-        if (!isSplitting(event.gui)) return;
-        if (!Mouse.isButtonDown(1)) {
-            active = null;
-            return;
-        }
-        active.draw(event.mouseX, event.mouseY);
+        // LWJGL can report the button up several frames before the next tick processes its release.
+        if (isSplitting(event.gui)) active.draw(event.mouseX, event.mouseY);
     }
 
     public static boolean handleMouse(GuiScreen screen) {
