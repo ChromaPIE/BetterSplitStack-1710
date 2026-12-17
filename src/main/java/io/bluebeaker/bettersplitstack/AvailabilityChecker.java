@@ -1,18 +1,26 @@
 package io.bluebeaker.bettersplitstack;
 
-import net.minecraftforge.fml.relauncher.Side;
-import net.minecraftforge.fml.relauncher.SideOnly;
+import cpw.mods.fml.common.eventhandler.SubscribeEvent;
+import cpw.mods.fml.common.network.FMLNetworkEvent;
+import cpw.mods.fml.relauncher.Side;
+import net.minecraft.network.NetworkManager;
 
-public class AvailabilityChecker {
+public final class AvailabilityChecker {
+    private static volatile NetworkManager registered;
 
-    private static boolean availableOnServer = false;
-
-    public static void onConnected(boolean availableOnServer){
-        AvailabilityChecker.availableOnServer=availableOnServer;
+    @SubscribeEvent
+    public void onRegistration(FMLNetworkEvent.CustomPacketRegistrationEvent<?> event) {
+        if (event.side == Side.CLIENT && event.registrations.contains(BetterSplitStackMod.MODID)) {
+            registered = "REGISTER".equals(event.operation) ? event.manager : null;
+        }
     }
 
-    @SideOnly(Side.CLIENT)
-    public static boolean isAvailableAndEnabled(){
-        return availableOnServer && BetterSplitStackConfig.client.enabled;
+    @SubscribeEvent
+    public void onDisconnect(FMLNetworkEvent.ClientDisconnectionFromServerEvent event) {
+        if (registered == event.manager) registered = null;
+    }
+
+    static boolean isAvailableAndEnabled(NetworkManager connection) {
+        return BetterSplitStackConfig.enabled && (connection.isLocalChannel() || connection == registered);
     }
 }

@@ -1,13 +1,7 @@
 {
+  "required": true,
   "package": "io.bluebeaker.bettersplitstack.mixin",
-  "required": false,
-  "refmap": "${mixin_refmap}",
-  "target": "@env(DEFAULT)",
-  "minVersion": "0.8.5",
-  "compatibilityLevel": "JAVA_8",
-  "mixins": [],
-  "server": [],
-  "client": [
-    "AccessorGuiContainer"
-    ]
+  "refmap": "mixins.bettersplitstack.refmap.json",
+  "minVersion": "0.8",
+  "compatibilityLevel": "JAVA_8"
 }

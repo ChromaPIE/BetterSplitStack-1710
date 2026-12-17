@@ -1,57 +1,98 @@
 package io.bluebeaker.bettersplitstack.network;
 
+import java.util.Objects;
+
+import cpw.mods.fml.common.network.simpleimpl.IMessage;
+import cpw.mods.fml.common.network.simpleimpl.IMessageHandler;
+import cpw.mods.fml.common.network.simpleimpl.MessageContext;
+import io.bluebeaker.bettersplitstack.ActionSplitStack;
 import io.netty.buffer.ByteBuf;
 import net.minecraft.entity.player.EntityPlayerMP;
-import net.minecraftforge.fml.common.network.simpleimpl.IMessage;
-import net.minecraftforge.fml.common.network.simpleimpl.IMessageHandler;
-import net.minecraftforge.fml.common.network.simpleimpl.MessageContext;
+import net.minecraft.inventory.Container;
+import net.minecraft.inventory.Slot;
+import net.minecraft.item.Item;
+import net.minecraft.item.ItemStack;
 
 public class SplitStackMessage implements IMessage {
-    public SplitStackMessage(){
-    }
+    private int windowID = -1;
+    private int slotID, count, size, itemID, damage, tagHash;
 
-    private int slotID;
-    private int count;
-    private int windowID;
+    public SplitStackMessage() {}
 
-    public SplitStackMessage(int windowID, int slotID, int count) {
+    public SplitStackMessage(int windowID, int slotID, int count, ItemStack source) {
+        this.windowID = windowID;
         this.slotID = slotID;
         this.count = count;
-        this.windowID = windowID;
+        size = source.stackSize;
+        itemID = Item.getIdFromItem(source.getItem());
+        damage = source.getItemDamage();
+        tagHash = sharedTagHash(source);
     }
 
-    @Override public void toBytes(ByteBuf buf) {
+    private static int sharedTagHash(ItemStack stack) {
+        Item item = stack.getItem();
+        return item.isDamageable() || item.getShareTag() ? Objects.hashCode(stack.stackTagCompound) : 0;
+    }
+
+    @Override
+    public void toBytes(ByteBuf buf) {
         buf.writeInt(windowID);
         buf.writeInt(slotID);
         buf.writeInt(count);
+        buf.writeInt(size);
+        buf.writeInt(itemID);
+        buf.writeInt(damage);
+        buf.writeInt(tagHash);
     }
 
-    @Override public void fromBytes(ByteBuf buf) {
+    @Override
+    public void fromBytes(ByteBuf buf) {
+        if (buf.readableBytes() != 7 * Integer.BYTES) return;
         windowID = buf.readInt();
         slotID = buf.readInt();
         count = buf.readInt();
+        size = buf.readInt();
+        itemID = buf.readInt();
+        damage = buf.readInt();
+        tagHash = buf.readInt();
     }
 
-    public int getCount() {
-        return count;
+    private boolean matches(ItemStack stack) {
+        return stack != null && stack.getItem() != null && stack.stackSize == size
+                && Item.getIdFromItem(stack.getItem()) == itemID && stack.getItemDamage() == damage
+                && sharedTagHash(stack) == tagHash;
     }
 
-    public int getSlotID() {
-        return slotID;
+    private boolean trySplit(EntityPlayerMP player, Container container) {
+        if (!container.isPlayerNotUsingContainer(player) || !container.canInteractWith(player)) return false;
+        Slot slot = ActionSplitStack.getSlot(container, slotID);
+        if (slot == null || !matches(slot.getStack()) || !ActionSplitStack.apply(player, slot, count)) return false;
+
+        ItemStack held = player.inventory.getItemStack();
+        return held != null && held.stackSize == count;
     }
 
-    public int getWindowID() {
-        return windowID;
-    }
+    public static class Handler implements IMessageHandler<SplitStackMessage, IMessage> {
+        @Override
+        public IMessage onMessage(SplitStackMessage message, MessageContext ctx) {
+            EntityPlayerMP player = ctx.getServerHandler().playerEntity;
+            Container container = player.openContainer;
+            if (container == null || !player.isEntityAlive() || container.windowId != message.windowID) return null;
 
-    public static class SplitStackMessageHandler implements IMessageHandler<SplitStackMessage, IMessage> {
+            if (!message.trySplit(player, container)) {
+                player.sendContainerToPlayer(player.openContainer);
+                return null;
+            }
 
-        @Override public IMessage onMessage(SplitStackMessage message, MessageContext ctx) {
-            EntityPlayerMP serverPlayer = ctx.getServerHandler().player;
-            serverPlayer.getServerWorld().addScheduledTask(() -> {
-                SplitHandler.handleSplitServer(serverPlayer, message);
-            });
-            // No response packet
+            player.func_143004_u();
+            // Like a confirmed window click, avoid echoing the predicted pickup over a subsequent placement.
+            boolean previous = player.isChangingQuantityOnly;
+            player.isChangingQuantityOnly = true;
+            try {
+                container.detectAndSendChanges();
+            } finally {
+                player.isChangingQuantityOnly = previous;
+            }
             return null;
         }
     }

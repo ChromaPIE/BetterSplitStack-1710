@@ -1,77 +1,34 @@
 package io.bluebeaker.bettersplitstack;
 
-import net.minecraftforge.common.config.Config;
-import net.minecraftforge.common.config.Config.Comment;
-import net.minecraftforge.common.config.Config.LangKey;
-import net.minecraftforge.common.config.Config.Type;
+import java.io.File;
 
-@Config(modid = BetterSplitStackMod.MODID,type = Type.INSTANCE,category = "general")
-public class BetterSplitStackConfig {
+import net.minecraftforge.common.config.Configuration;
 
-    @Comment("Values in this category are client-side only, and have no effects on server-side.")
-    @LangKey("config.bettersplitstack.client.name")
-    public static Client client = new Client();
+final class BetterSplitStackConfig {
+    static boolean enabled;
+    static int scale, minSize, maxSize, delay;
+    static int fgColor, bgColor, borderColor;
 
-    public static class Client{
-        @Comment("Whether to enable this mod on your client.")
-        @LangKey("config.bettersplitstack.client.enabled.name")
-        public boolean enabled = true;
-        @Comment({"Scale of the slider. ",
-                "Slider length = stack count * scale. "})
-        @LangKey("config.bettersplitstack.client.scale.name")
-        @Config.RangeInt(min = 1)
-        public int scale = 2;
-        @Comment("Minimum length of the slider")
-        @LangKey("config.bettersplitstack.client.minSize.name")
-        @Config.RangeInt(min = 1)
-        public int minSize = 24;
-        @Comment("Maximum length of the slider. Useful when having a mod increasing stack size limits")
-        @LangKey("config.bettersplitstack.client.maxSize.name")
-        @Config.RangeInt(min = 1)
-        public int maxSize = 256;
-        @Comment("The delay before activating the slider, in milliseconds.")
-        @LangKey("config.bettersplitstack.client.delay.name")
-        @Config.RangeInt(min = 1)
-        public int delay = 100;
-
-        public Colors colors = new Colors();
-
+    static void load(File file) {
+        Configuration config = new Configuration(file);
+        config.load();
+        enabled = config.getBoolean("enabled", "client", true, "Enable precise stack splitting.");
+        scale = config.getInt("scale", "client", 2, 1, Integer.MAX_VALUE, "Slider pixels per item.");
+        minSize = config.getInt("minSize", "client", 24, 1, Integer.MAX_VALUE, "Minimum slider width.");
+        maxSize = config.getInt("maxSize", "client", 256, 1, Integer.MAX_VALUE, "Maximum slider width.");
+        delay = config.getInt("delay", "client", 100, 1, Integer.MAX_VALUE, "Delay before dragging, in milliseconds.");
+        fgColor = color(config, "fgColor", 0xFF00B000);
+        bgColor = color(config, "bgColor", 0xFF202020);
+        borderColor = color(config, "borderColor", 0xFF000000);
+        if (config.hasChanged()) config.save();
     }
 
-    public static class Colors{
-        public Color fgColor = new Color(0xFF00B000);
-        public Color bgColor = new Color(0xFF202020);
-        public Color borderColor = new Color(0xFF000000);
+    private static int color(Configuration config, String name, int argb) {
+        String category = "client.colors." + name;
+        int alpha = config.getInt("alpha", category, argb >>> 24, 0, 255, "");
+        int red = config.getInt("red", category, argb >> 16 & 255, 0, 255, "");
+        int green = config.getInt("green", category, argb >> 8 & 255, 0, 255, "");
+        int blue = config.getInt("blue", category, argb & 255, 0, 255, "");
+        return alpha << 24 | red << 16 | green << 8 | blue;
     }
-
-    public static class Color{
-        @Config.RangeInt(min = 0,max = 255)
-        public int red;
-        @Config.RangeInt(min = 0,max = 255)
-        public int green;
-        @Config.RangeInt(min = 0,max = 255)
-        public int blue;
-        @Config.RangeInt(min = 0,max = 255)
-        public int alpha;
-
-        Color(int red, int green, int blue, int alpha) {
-            this.red = red;
-            this.green = green;
-            this.blue = blue;
-            this.alpha = alpha;
-        }
-
-        Color(int color){
-            this.alpha = color>>24 & 0xFF;
-            this.red = color>>16 & 0xFF;
-            this.green = color>>8 & 0xFF;
-            this.blue = color & 0xFF;
-        }
-
-        public int toInt(){
-            return (this.alpha<<24) + (this.red<<16) + (this.green<<8) + this.blue;
-        }
-
-    }
-
 }
